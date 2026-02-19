@@ -1720,7 +1720,7 @@ input, select, textarea {
 /* Integrating custom border markers */
 .border-markers {
 	position: relative;
-	width: fit-content;
+	width: 100%;
 	height: fit-content;
 	margin: 0 0 3rem 0;
 	padding: 0.5rem;
