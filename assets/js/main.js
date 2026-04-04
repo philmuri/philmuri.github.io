@@ -367,4 +367,93 @@
 						$main._show(location.hash.substr(1), true);
 					});
 
+	// Card Detail Modal.
+		var $cardModal = $('#card-modal'),
+			$cardModalBody = $cardModal.find('.card-modal-body');
+
+		function openCardModal($card) {
+			var $clone = $card.clone(false);
+			// Remove the expand hint from the clone displayed in the modal.
+			$clone.find('.card-expand-hint').remove();
+			$cardModalBody.empty().append($clone);
+			$cardModal.addClass('active');
+			$body.addClass('is-card-modal-visible');
+		}
+
+		function closeCardModal() {
+			$cardModal.removeClass('active');
+			$body.removeClass('is-card-modal-visible');
+		}
+
+		// Open modal on card click (ignore clicks on links inside the card).
+		$(document).on('click', '.border-markers', function(event) {
+			if ($(event.target).closest('a').length > 0)
+				return;
+			openCardModal($(this));
+			event.stopPropagation();
+		});
+
+		// Close modal on backdrop click.
+		$cardModal.on('click', function(event) {
+			if ($(event.target).is('#card-modal'))
+				closeCardModal();
+		});
+
+		// Close modal on close-button click.
+		$cardModal.find('.card-modal-close').on('click', function() {
+			closeCardModal();
+		});
+
+		// Extend ESC key handler to also close the card modal.
+		$window.on('keyup.cardmodal', function(event) {
+			if (event.keyCode === 27 && $body.hasClass('is-card-modal-visible'))
+				closeCardModal();
+		});
+
+	// Contact form — AJAX submission via Formspree.
+		$('#contact-form').on('submit', function(event) {
+			event.preventDefault();
+
+			var $form     = $(this),
+				$btn      = $form.find('input[type="submit"]'),
+				$feedback = $('#contact-feedback'),
+				action    = $form.attr('action');
+
+			// If the Formspree ID is still a placeholder, warn the user.
+			if (action.indexOf('YOUR_FORM_ID') !== -1) {
+				$feedback
+					.removeClass('success')
+					.addClass('error')
+					.text('Contact form not yet configured. Please reach out via the social links below.')
+					.show();
+				return;
+			}
+
+			$feedback.removeClass('success error').hide();
+			$btn.prop('disabled', true).val('Sending…');
+
+			$.ajax({
+				url: action,
+				method: 'POST',
+				data: $form.serialize(),
+				dataType: 'json',
+				success: function() {
+					$feedback
+						.addClass('success')
+						.text("Message sent! I'll get back to you soon.")
+						.show();
+					$form[0].reset();
+				},
+				error: function() {
+					$feedback
+						.addClass('error')
+						.text('Oops! Something went wrong. Please try again or contact me via the social links below.')
+						.show();
+				},
+				complete: function() {
+					$btn.prop('disabled', false).val('Send Message');
+				}
+			});
+		});
+
 })(jQuery);
