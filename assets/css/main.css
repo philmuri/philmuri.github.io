@@ -1717,6 +1717,17 @@ input, select, textarea {
 	justify-content: space-between;
 }
 
+.work-info {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.work-info p {
+	margin: 0;
+}
+
 /* Integrating custom border markers */
 .border-markers {
 	position: relative;
@@ -1726,6 +1737,12 @@ input, select, textarea {
 	padding: 0.5rem;
 	padding-top: 0;
 	padding-bottom: 0;
+	cursor: pointer;
+	transition: background-color 0.25s ease, transform 0.25s ease;
+}
+.border-markers:hover {
+	background-color: rgba(255, 255, 255, 0.04);
+	transform: translateY(-3px);
 }
 .border-markers::before,
 .border-markers::after {
@@ -1734,6 +1751,13 @@ input, select, textarea {
 	width: 0.5cm;
 	height: 0.5cm;
 	border: 1px solid rgb(255, 255, 255);
+	transition: width 0.25s ease, height 0.25s ease, border-color 0.25s ease;
+}
+.border-markers:hover::before,
+.border-markers:hover::after {
+	width: 0.75cm;
+	height: 0.75cm;
+	border-color: rgba(255, 255, 255, 0.85);
 }
 .border-markers::before {
 	top: -4px;
@@ -1746,4 +1770,129 @@ input, select, textarea {
 	right: -4px;
 	border-left: none;
 	border-top: none;
+}
+
+/* ============================================================
+   Card detail modal
+   ============================================================ */
+
+#card-modal {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.7);
+	-webkit-backdrop-filter: blur(4px);
+	backdrop-filter: blur(4px);
+	z-index: 9999;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.3s ease;
+}
+
+#card-modal.active {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.card-modal-container {
+	position: relative;
+	background: rgba(27, 31, 34, 0.98);
+	border: 1px solid rgba(255, 255, 255, 0.15);
+	border-radius: 4px;
+	max-width: 52rem;
+	width: 90%;
+	max-height: 88vh;
+	overflow-y: auto;
+	padding: 2.5rem 2.5rem 2rem;
+	transform: translateY(0.5rem);
+	transition: transform 0.3s ease;
+}
+
+#card-modal.active .card-modal-container {
+	transform: translateY(0);
+}
+
+.card-modal-close {
+	position: absolute;
+	top: 0.6rem;
+	right: 0.6rem;
+	background: transparent;
+	border: none;
+	color: rgba(255, 255, 255, 0.45);
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+	width: 2rem;
+	height: 2rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.card-modal-close:hover {
+	background-color: rgba(255, 255, 255, 0.1);
+	color: #ffffff;
+}
+
+/* Reset interactive states for cloned card inside modal */
+.card-modal-body .border-markers {
+	cursor: default;
+	margin-bottom: 1rem;
+}
+
+.card-modal-body .border-markers:hover {
+	background-color: transparent;
+	transform: none;
+}
+
+.card-modal-body .border-markers:hover::before,
+.card-modal-body .border-markers:hover::after {
+	width: 0.5cm;
+	height: 0.5cm;
+	border-color: rgba(255, 255, 255, 1);
+}
+
+/* Hint label shown on cards to indicate they are clickable */
+.card-expand-hint {
+	display: inline-block;
+	font-size: 0.75rem;
+	letter-spacing: 0.1rem;
+	color: rgba(255, 255, 255, 0.3);
+	margin-top: 0.4rem;
+	transition: color 0.2s ease;
+	user-select: none;
+}
+
+.border-markers:hover .card-expand-hint {
+	color: rgba(255, 255, 255, 0.6);
+}
+
+/* ============================================================
+   Contact form feedback
+   ============================================================ */
+
+#contact .form-feedback {
+	padding: 0.75rem 1rem;
+	margin-top: 0.5rem;
+	border-radius: 4px;
+	font-size: 0.9rem;
+	display: none;
+}
+
+#contact .form-feedback.success {
+	background: rgba(0, 200, 100, 0.08);
+	border: 1px solid rgba(0, 200, 100, 0.25);
+	color: #7fdaa8;
+	display: block;
+}
+
+#contact .form-feedback.error {
+	background: rgba(220, 80, 80, 0.08);
+	border: 1px solid rgba(220, 80, 80, 0.25);
+	color: #e09090;
+	display: block;
 }
