@@ -92,7 +92,20 @@ var pJS = function (e, a) {
             radius: 8,
             trail: [],
             trailLength: 35,
-            repulseRadius: 150
+            repulseRadius: 100
+        },
+        blackhole: {
+            active: false,
+            x: 0,
+            y: 0,
+            radius: 15,
+            attractRadius: 200,
+            opacity: 0,
+            angle: 0,
+            spiralRadius: 0,
+            spiralSpeed: 0.02,
+            maxLifetime: 300,
+            lifetime: 0
         }
     };
     var i = this.pJS;
@@ -448,12 +461,14 @@ var pJS = function (e, a) {
         (i.fn.particlesDraw = function () {
             (i.canvas.ctx.clearRect(0, 0, i.canvas.w, i.canvas.h),
                 i.fn.particlesUpdate(),
-                i.fn.cometUpdate());
+                i.fn.cometUpdate(),
+                i.fn.blackholeUpdate());
             for (var e = 0; e < i.particles.array.length; e++) {
                 var a = i.particles.array[e];
                 a.draw();
             }
             i.fn.cometDraw();
+            i.fn.blackholeDraw();
         }),
         (i.fn.particlesEmpty = function () {
             i.particles.array = [];
@@ -471,20 +486,13 @@ var pJS = function (e, a) {
         (i.fn.spawnComet = function () {
             if (i.comet.active) return;
 
-            // Random start position around top left corner
             var startX = Math.random() * (i.canvas.w * 0.15) - 50;
             var startY = Math.random() * (i.canvas.h * 0.15) - 50;
-
-            // Comet size (5-15 pixels radius)
-            var size = 5 + Math.random() * 10;
-
-            // Speed scales with size (larger comets move faster)
-            var baseSpeed = 4 + (size / 15) * 8; // 4-12 range based on size
+            var size = 10 + Math.random() * 20;
+            var baseSpeed = (1 / size) * 100;
             var angle = (Math.PI / 4) + (Math.random() - 0.5) * 0.5; // around 45 degrees with variation
 
-            // Repulse radius scales with comet size
-            i.comet.repulseRadius = size * 15; // 75-225 pixel range
-
+            i.comet.repulseRadius = size * 10;
             i.comet.x = startX;
             i.comet.y = startY;
             i.comet.vx = Math.cos(angle) * baseSpeed;
@@ -498,40 +506,32 @@ var pJS = function (e, a) {
 
             var c = i.comet;
 
-            // Update position
             c.x += c.vx;
             c.y += c.vy;
 
-            // Add to trail
             c.trail.push({ x: c.x, y: c.y });
             if (c.trail.length > c.trailLength) {
                 c.trail.shift();
             }
 
-            // Repulse nearby particles - strength based on comet size
-            // Larger comets have stronger repulsion
-            var repulseStrengthMultiplier = c.radius * 2; // Scales with comet size
+            // Repulse particles using similar logic to click repulse
+            var repulseDistance = c.repulseRadius;
+            var forceFactor = Math.pow(repulseDistance / 6, 3);
 
             for (var p = 0; p < i.particles.array.length; p++) {
                 var particle = i.particles.array[p];
                 var dx = particle.x - c.x;
                 var dy = particle.y - c.y;
-                var distance = Math.sqrt(dx * dx + dy * dy);
+                var distSquared = dx * dx + dy * dy;
 
-                if (distance < c.repulseRadius && distance > 0) {
-                    // Calculate direction from comet to particle (normalized)
-                    var dirX = dx / distance;
-                    var dirY = dy / distance;
+                if (distSquared < repulseDistance * repulseDistance && distSquared > 0) {
+                    // Calculate repulsion force (similar to click repulse)
+                    var force = (forceFactor / distSquared) * 1;
+                    var angle = Math.atan2(dy, dx);
 
-                    // Calculate repulsion strength (stronger when closer, no collision physics)
-                    var proximityFactor = 1 - (distance / c.repulseRadius);
-
-                    // Push strength scales with comet size
-                    var pushForce = proximityFactor * repulseStrengthMultiplier * 0.15;
-
-                    // Apply pure repulsion force (no collision, no momentum exchange)
-                    particle.vx += dirX * pushForce;
-                    particle.vy += dirY * pushForce;
+                    // Set velocity based on repulsion (not add to it)
+                    particle.vx = force * Math.cos(angle);
+                    particle.vy = force * Math.sin(angle);
                 }
             }
 
@@ -539,6 +539,8 @@ var pJS = function (e, a) {
             if (c.x > i.canvas.w + 100 || c.y > i.canvas.h + 100 ||
                 c.x < -100 || c.y < -100) {
                 c.active = false;
+                // Reset all particle velocities when comet disappears (like click repulse)
+                i.fn.resetParticleVelocities();
             }
         }),
         (i.fn.cometDraw = function () {
@@ -579,30 +581,134 @@ var pJS = function (e, a) {
             ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
             ctx.fill();
         }),
-        (i.fn.cometExplode = function () {
-            var c = i.comet;
+        (i.fn.checkCometSpawn = function () {
+            // Small random chance to spawn a comet
+            if (!i.comet.active && Math.random() < 0.00003) {
+                i.fn.spawnComet();
+            }
+            // Small random chance to spawn a black hole
+            if (!i.blackhole.active && Math.random() < 0.00001) {
+                i.fn.spawnBlackhole();
+            }
+        }),
+        (i.fn.spawnBlackhole = function () {
+            if (i.blackhole.active) return;
 
-            // Create explosion effect by pushing particles outward
+            // Spawn in more central area, avoiding borders
+            var centerX = i.canvas.w * 0.5;
+            var centerY = i.canvas.h * 0.5;
+            var offsetX = (Math.random() - 0.5) * i.canvas.w * 0.4;
+            var offsetY = (Math.random() - 0.5) * i.canvas.h * 0.4;
+
+            var size = 15 + Math.random() * 15;
+            var initialAngle = Math.random() * Math.PI * 2;
+
+            i.blackhole.x = centerX + offsetX;
+            i.blackhole.y = centerY + offsetY;
+            i.blackhole.radius = size;
+            i.blackhole.attractRadius = size * 12;
+            i.blackhole.opacity = 0;
+            i.blackhole.angle = initialAngle;
+            i.blackhole.spiralRadius = 0;
+            i.blackhole.lifetime = 0;
+            i.blackhole.maxLifetime = 250 + Math.random() * 100;
+            i.blackhole.active = true;
+        }),
+        (i.fn.blackholeUpdate = function () {
+            if (!i.blackhole.active) return;
+
+            var bh = i.blackhole;
+            bh.lifetime++;
+
+            // Gradual fade in and out
+            var fadeInDuration = bh.maxLifetime * 0.2;
+            var fadeOutStart = bh.maxLifetime * 0.8;
+
+            if (bh.lifetime < fadeInDuration) {
+                bh.opacity = bh.lifetime / fadeInDuration;
+            } else if (bh.lifetime > fadeOutStart) {
+                bh.opacity = 1 - ((bh.lifetime - fadeOutStart) / (bh.maxLifetime - fadeOutStart));
+            } else {
+                bh.opacity = 1;
+            }
+
+            // Spiral outward slowly
+            bh.angle += bh.spiralSpeed;
+            bh.spiralRadius += 0.3;
+            var centerX = bh.x + Math.cos(bh.angle) * bh.spiralRadius;
+            var centerY = bh.y + Math.sin(bh.angle) * bh.spiralRadius;
+
+            // Attract particles (opposite of repulse)
+            var attractDistance = bh.attractRadius;
+            var forceFactor = Math.pow(attractDistance / 6, 3);
+
             for (var p = 0; p < i.particles.array.length; p++) {
                 var particle = i.particles.array[p];
-                var dx = particle.x - c.x;
-                var dy = particle.y - c.y;
-                var distance = Math.sqrt(dx * dx + dy * dy);
+                var dx = particle.x - centerX;
+                var dy = particle.y - centerY;
+                var distSquared = dx * dx + dy * dy;
 
-                if (distance < c.repulseRadius * 1.5) {
-                    var explosionForce = (c.repulseRadius * 1.5 - distance) / distance * 2;
-                    particle.vx += (dx / distance) * explosionForce;
-                    particle.vy += (dy / distance) * explosionForce;
+                if (distSquared < attractDistance * attractDistance && distSquared > 0) {
+                    // Calculate attraction force (negative of repulsion)
+                    var force = (-forceFactor / distSquared) * bh.opacity;
+                    var angle = Math.atan2(dy, dx);
+
+                    // Set velocity based on attraction
+                    particle.vx = force * Math.cos(angle);
+                    particle.vy = force * Math.sin(angle);
                 }
             }
 
-            c.active = false;
+            // Deactivate when lifetime exceeded
+            if (bh.lifetime >= bh.maxLifetime) {
+                bh.active = false;
+                i.fn.resetParticleVelocities();
+            }
         }),
-        (i.fn.checkCometSpawn = function () {
-            // Small random chance to spawn a comet (approximately once every 30-60 seconds at 60fps)
-            // Probability: 0.0003 per frame (~1/3333) = roughly once per 55 seconds
-            if (!i.comet.active && Math.random() < 0.0003) {
-                i.fn.spawnComet();
+        (i.fn.blackholeDraw = function () {
+            if (!i.blackhole.active || i.blackhole.opacity <= 0) return;
+
+            var bh = i.blackhole;
+            var ctx = i.canvas.ctx;
+            var centerX = bh.x + Math.cos(bh.angle) * bh.spiralRadius;
+            var centerY = bh.y + Math.sin(bh.angle) * bh.spiralRadius;
+
+            // Draw outer glow with similar colors to comet
+            var gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, bh.radius * 2.5);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, ' + (0.9 * bh.opacity) + ')');
+            gradient.addColorStop(0.2, 'rgba(255, 220, 150, ' + (0.8 * bh.opacity) + ')');
+            gradient.addColorStop(0.4, 'rgba(255, 150, 80, ' + (0.5 * bh.opacity) + ')');
+            gradient.addColorStop(0.7, 'rgba(255, 100, 50, ' + (0.2 * bh.opacity) + ')');
+            gradient.addColorStop(1, 'rgba(255, 100, 50, 0)');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, bh.radius * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw bright event horizon
+            var horizonGradient = ctx.createRadialGradient(centerX, centerY, bh.radius * 0.7, centerX, centerY, bh.radius * 1.2);
+            horizonGradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            horizonGradient.addColorStop(0.5, 'rgba(255, 200, 100, ' + (0.9 * bh.opacity) + ')');
+            horizonGradient.addColorStop(1, 'rgba(255, 255, 255, ' + (1 * bh.opacity) + ')');
+
+            ctx.fillStyle = horizonGradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, bh.radius * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw black center
+            ctx.fillStyle = 'rgba(0, 0, 0, ' + bh.opacity + ')';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, bh.radius * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+        }),
+        (i.fn.resetParticleVelocities = function () {
+            // Reset all particles to their initial velocities (like click repulse end)
+            for (var p = 0; p < i.particles.array.length; p++) {
+                var particle = i.particles.array[p];
+                particle.vx = particle.vx_i;
+                particle.vy = particle.vy_i;
             }
         }),
         (i.fn.interact.linkParticles = function (e, a) {

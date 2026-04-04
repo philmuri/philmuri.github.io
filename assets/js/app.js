@@ -58,7 +58,7 @@ particlesJS("particles-js", {
       "direction": "none",
       "random": false,
       "straight": false,
-      "out_mode": "bounce",
+      "out_mode": "out",
       "bounce": false,
       "attract": {
         "enable": false,
@@ -109,14 +109,24 @@ particlesJS("particles-js", {
   "retina_detect": true
 });
 
-// Add event listener for comet spawn button
+// Add event listeners for spawn buttons
 document.addEventListener('DOMContentLoaded', function () {
   var cometBtn = document.getElementById('comet-spawn-btn');
   if (cometBtn) {
     cometBtn.addEventListener('click', function () {
-      // Access the pJS instance and spawn comet
+      // Spawn comet
       if (window.pJSDom && window.pJSDom[0] && window.pJSDom[0].pJS) {
         window.pJSDom[0].pJS.fn.spawnComet();
+      }
+    });
+  }
+
+  var blackholeBtn = document.getElementById('blackhole-spawn-btn');
+  if (blackholeBtn) {
+    blackholeBtn.addEventListener('click', function () {
+      // Spawn black hole
+      if (window.pJSDom && window.pJSDom[0] && window.pJSDom[0].pJS) {
+        window.pJSDom[0].pJS.fn.spawnBlackhole();
       }
     });
   }
