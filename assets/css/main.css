@@ -919,10 +919,12 @@ input, select, textarea {
 				line-height: 2.25rem;
 				text-align: center;
 				width: 2.25rem;
+				transition: background-color 0.2s ease, transform 0.2s ease;
 			}
 
 				ul.icons li a:hover {
 					background-color: rgba(255, 255, 255, 0.075);
+					transform: scale(1.1);
 				}
 
 				ul.icons li a:active {
