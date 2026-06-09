@@ -919,10 +919,12 @@ input, select, textarea {
 				line-height: 2.25rem;
 				text-align: center;
 				width: 2.25rem;
+				transition: background-color 0.2s ease, transform 0.2s ease;
 			}
 
 				ul.icons li a:hover {
 					background-color: rgba(255, 255, 255, 0.075);
+					transform: scale(1.1);
 				}
 
 				ul.icons li a:active {
@@ -1772,14 +1774,36 @@ input, select, textarea {
 }
 
 .work-info {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 1.5rem;
-	margin-bottom: 0.75rem;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	grid-template-rows: auto auto;
+	gap: 0.25rem;
 }
 
-.work-info p {
+.work-info p:first-child {
+	grid-column: 1;
+	grid-row: 1;
+	text-align: left;
 	margin: 0;
+}
+
+.work-info p:nth-child(2) {
+	grid-column: 2;
+	grid-row: 1;
+	text-align: right;
+	margin: 0;
+}
+
+.work-info p:nth-child(3) {
+	grid-column: 1;
+	grid-row: 2;
+	text-align: left;
+}
+
+.work-info p:nth-child(4) {
+	grid-column: 2;
+	grid-row: 2;
+	text-align: right;
 }
 
 /* Integrating custom border markers */
@@ -1796,7 +1820,7 @@ input, select, textarea {
 }
 .border-markers:hover {
 	background-color: rgba(255, 255, 255, 0.04);
-	transform: translateY(-3px);
+	/* transform: translateY(-3px); */
 }
 .border-markers::before,
 .border-markers::after {
@@ -1809,8 +1833,8 @@ input, select, textarea {
 }
 .border-markers:hover::before,
 .border-markers:hover::after {
-	width: 0.75cm;
-	height: 0.75cm;
+	width: 1.0cm;
+	height: 1.0cm;
 	border-color: rgba(255, 255, 255, 0.85);
 }
 .border-markers::before {
@@ -1825,10 +1849,6 @@ input, select, textarea {
 	border-left: none;
 	border-top: none;
 }
-
-/* ============================================================
-   Card detail modal
-   ============================================================ */
 
 #card-modal {
 	position: fixed;
